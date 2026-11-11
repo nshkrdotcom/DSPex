@@ -50,6 +50,7 @@ The experiment runs 6 queries with increasing difficulty:
 ```bash
 # Elixir/Erlang
 asdf install
+deno --version
 
 # Python venv with DSPy
 mix deps.get
@@ -58,6 +59,7 @@ mix snakebridge.setup
 # Deno (RLM PythonInterpreter)
 asdf plugin add deno https://github.com/asdf-community/asdf-deno.git
 asdf install
+deno --version
 
 # LLM API key
 export GEMINI_API_KEY="your-key"

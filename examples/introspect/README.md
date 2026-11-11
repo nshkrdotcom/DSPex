@@ -11,7 +11,7 @@ mix run --no-start examples/introspect/dspy_api_introspect.exs
 
 Requirements:
 - `GEMINI_API_KEY` (or another supported LLM provider)
-- Deno for PythonInterpreter (asdf or deno.land/install)
+- A working Deno executable for PythonInterpreter (`deno --version` must succeed). In this repository, `asdf install` uses the development pin in `.tool-versions`; consuming applications select their own compatible version.
 
 Defaults:
 - Uses the full `lib/snakebridge_generated/dspy` context (all generated modules)

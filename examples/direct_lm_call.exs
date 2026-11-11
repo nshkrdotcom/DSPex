@@ -1,4 +1,4 @@
-# Direct LM Call Example - Using Generated Native Bindings
+# Direct LM Call Example - Generated Constructor and Callable LM Interface
 #
 # Run with: mix run --no-start examples/direct_lm_call.exs
 
@@ -11,13 +11,11 @@ SnakeBridge.script do
   {:ok, lm} = Dspy.LM.new("gemini/gemini-flash-lite-latest", temperature: 0.9)
 
   # Call LM directly (not through a module)
-  messages = [
-    %{"role" => "user", "content" => "Tell me a one-line joke about programming."}
-  ]
+  prompt = "Tell me a one-line joke about programming."
 
-  IO.puts("Calling LM directly with messages...\n")
+  IO.puts("Calling LM directly with a string prompt...\n")
 
-  {:ok, response} = Dspy.LM.forward(lm, messages: messages)
+  {:ok, response} = DSPex.method(lm, "__call__", [prompt])
 
   extract_text = fn payload ->
     cond do
@@ -57,11 +55,9 @@ SnakeBridge.script do
   IO.puts("Response: #{extract_text.(response)}\n")
 
   # Another direct call
-  messages2 = [
-    %{"role" => "user", "content" => "What's 2+2? Reply with just the number."}
-  ]
+  prompt2 = "What's 2+2? Reply with just the number."
 
-  {:ok, response2} = Dspy.LM.forward(lm, messages: messages2)
+  {:ok, response2} = DSPex.method(lm, "__call__", [prompt2])
   IO.puts("2+2 = #{extract_text.(response2)}")
 
   IO.puts("\nDone!")

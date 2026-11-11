@@ -1,7 +1,7 @@
 defmodule DSPex.MixProject do
   use Mix.Project
 
-  @version "0.13.1"
+  @version "0.14.0"
   @source_url "https://github.com/nshkrdotcom/dspex"
 
   def project do
@@ -18,8 +18,8 @@ defmodule DSPex.MixProject do
 
       # Dialyzer
       dialyzer: [
-        plt_add_apps: [:mix],
-        plt_file: {:no_warn, "priv/plts/dialyzer.plt"}
+        # Use Dialyxir's toolchain-versioned default PLT path.
+        plt_add_apps: [:mix]
       ],
 
       # Package info
@@ -56,8 +56,7 @@ defmodule DSPex.MixProject do
   defp python_deps do
     [
       # generate: :all enables full API surface generation
-      {:dspy, "3.4.0",
-       extras: ["typesafe"], generate: :all, module_mode: :explicit, max_class_methods: 500}
+      {:dspy, "3.5.0", generate: :all, module_mode: :explicit, max_class_methods: 500}
     ]
   end
 

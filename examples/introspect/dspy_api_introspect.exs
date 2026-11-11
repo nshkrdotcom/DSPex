@@ -771,7 +771,6 @@ defmodule DSPex.DspyApiIntrospect do
         opts.rlm_verbose,
         [],
         nil,
-        nil,
         with_runtime([], pool, session_id)
       )
 
@@ -1227,11 +1226,23 @@ defmodule DSPex.DspyApiIntrospect do
   end
 
   defp deno_available? do
-    System.find_executable("deno") != nil
+    case System.find_executable("deno") do
+      nil ->
+        false
+
+      executable ->
+        case System.cmd(executable, ["--version"], stderr_to_stdout: true) do
+          {_output, 0} -> true
+          _ -> false
+        end
+    end
   end
 
   defp print_deno_missing do
-    IO.puts("Deno not found; RLM requires the PythonInterpreter runtime.")
+    IO.puts(
+      "Deno unavailable or no version selected; RLM requires the PythonInterpreter runtime."
+    )
+
     IO.puts("Install via asdf:")
     IO.puts("  asdf plugin add deno https://github.com/asdf-community/asdf-deno.git")
     IO.puts("  asdf install")

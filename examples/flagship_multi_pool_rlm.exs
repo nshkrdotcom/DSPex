@@ -22,8 +22,6 @@ defmodule DSPex.FlagshipMultiPoolRlm do
   @rlm_max_output_chars 4_000
   @rlm_verbose false
   @rlm_tools []
-  @rlm_sub_lm nil
-  @rlm_interpreter nil
 
   @pools [
     %{name: :triage_pool, pool_size: 2, affinity: :strict_queue},
@@ -32,6 +30,12 @@ defmodule DSPex.FlagshipMultiPoolRlm do
   ]
 
   def run do
+    unless deno_available?() do
+      print_deno_missing()
+
+      raise "RLM requires a working Deno executable; run deno --version and check your version manager selection"
+    end
+
     configure_snakepit!()
 
     SnakeBridge.script restart: true do
@@ -163,10 +167,11 @@ defmodule DSPex.FlagshipMultiPoolRlm do
         @rlm_max_output_chars,
         @rlm_verbose,
         @rlm_tools,
-        @rlm_sub_lm,
-        @rlm_interpreter,
+        lm,
         with_runtime([], :rlm_pool, session_id)
       )
+
+    {:ok, _} = RLM.set_lm(rlm, lm, with_runtime([], :rlm_pool, session_id))
 
     %{
       label: "rlm",
@@ -197,6 +202,7 @@ defmodule DSPex.FlagshipMultiPoolRlm do
 
     {:ok, _} = Dspy.configure(with_runtime([lm: lm], pool, session_id))
     {:ok, predictor} = Dspy.PredictClass.new(signature, with_runtime([], pool, session_id))
+    {:ok, _} = Dspy.PredictClass.set_lm(predictor, lm, with_runtime([], pool, session_id))
 
     %{
       label: label,
@@ -379,7 +385,15 @@ defmodule DSPex.FlagshipMultiPoolRlm do
 
   defp fetch_prompt_history(session, runtime_opts, limit) do
     lm = Map.fetch!(session, :lm)
-    code = "list(lm.history[-#{limit}:])"
+    # Project Python Response objects to text before crossing the bridge.
+    code = """
+    [{"model": h.get("model"), "cost": h.get("cost"), "usage": h.get("usage"),
+      "prompt": h.get("prompt"),
+      "response_tokens": getattr(getattr(h.get("response"), "usage", None), "total_tokens", None),
+      "response": getattr(h.get("response"), "text", None)
+                  or str(h.get("outputs") or "(no text output)")}
+     for h in lm.history[-#{limit}:]]
+    """
 
     {:ok, history} =
       SnakeBridge.call("builtins", "eval", [code, %{"lm" => lm}], __runtime__: runtime_opts)
@@ -396,9 +410,9 @@ defmodule DSPex.FlagshipMultiPoolRlm do
   defp print_history_entry(idx, entry) when is_map(entry) do
     model = entry["model"] || "unknown"
     cost = format_cost(entry["cost"])
-    usage = format_usage(entry["usage"])
+    usage = format_history_usage(entry)
 
-    IO.puts("    [#{idx}] model=#{model}, cost=#{cost}, #{usage}")
+    IO.puts("    [#{idx}] model=#{model}, recorded_cost=#{cost}, #{usage}")
 
     if prompt = entry["prompt"] do
       prompt_str =
@@ -412,11 +426,8 @@ defmodule DSPex.FlagshipMultiPoolRlm do
     end
 
     if response = entry["response"] do
-      if SnakeBridge.ref?(response) do
-        IO.puts("        response: <#{response.type_name}> (ref)")
-      else
-        IO.puts("        response: (serialized)")
-      end
+      preview = response |> String.replace(~r/\s+/, " ") |> String.slice(0, 240)
+      IO.puts("        response: #{preview}")
     end
   end
 
@@ -430,6 +441,18 @@ defmodule DSPex.FlagshipMultiPoolRlm do
     do: "$#{:erlang.float_to_binary(cost * 1.0, decimals: 4)}"
 
   defp format_cost(_), do: "$?.??"
+
+  # Cached DSPy results clear call usage but retain original response metadata.
+  # These stored counts and recorded costs do not prove a fresh billable request.
+  defp format_history_usage(entry) do
+    case {format_usage(entry["usage"]), entry["response_tokens"]} do
+      {"tokens=?", total} when is_integer(total) ->
+        "stored_response_tokens=#{total} (call usage unavailable)"
+
+      {usage, _} ->
+        usage
+    end
+  end
 
   defp format_usage(nil), do: "tokens=?"
   defp format_usage(%{"total_tokens" => total}), do: "tokens=#{total}"
@@ -499,11 +522,25 @@ defmodule DSPex.FlagshipMultiPoolRlm do
   end
 
   defp deno_available? do
-    System.find_executable("deno") != nil
+    case System.find_executable("deno") do
+      nil ->
+        false
+
+      executable ->
+        case System.cmd(executable, ["--version"], stderr_to_stdout: true) do
+          {_output, 0} -> true
+          _ -> false
+        end
+    end
   end
 
   defp print_deno_missing do
-    IO.puts(ansi(:yellow, "  Deno not found; skipping RLM step."))
+    IO.puts(
+      ansi(
+        :yellow,
+        "  Deno unavailable or no version selected; check deno --version and your version manager selection."
+      )
+    )
 
     Enum.each(deno_install_instructions(), fn line ->
       IO.puts(line)

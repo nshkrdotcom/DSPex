@@ -47,12 +47,12 @@ SnakeBridge.script do
   \e[1;34m========================================================================\e[0m
   \e[1;37m   DSPex + TypeSafe Jev (System One) Decision Classification Demo      \e[0m
   \e[1;34m========================================================================\e[0m
-  \e[90mPowered by DSPy 3.4.0 • Model: jev-latest • Provider: TypeSafe AI\e[0m
+  \e[90mPowered by DSPy 3.5.0 • Model: jev-latest • Provider: TypeSafe AI\e[0m
   """)
 
   # 1. Initialize TypeSafe LM with Jev
   IO.puts("1. Initializing TypeSafe System One client...")
-  {:ok, lm} = Dspy.Experimental.TypeSafe.new("jev-latest")
+  {:ok, lm} = Dspy.LM.new("typesafe:jev-latest")
   {:ok, _} = Dspy.configure(lm: lm)
   IO.puts("   ✓ Bound to TypeSafe System One engine (jev-latest)\n")
 
@@ -77,12 +77,15 @@ SnakeBridge.script do
   {:ok, _} =
     DSPex.set_attr(classifier, "fields", %{
       "urgent" => %{
+        "threshold" => 0.5,
         "instructions" => "Is service completely down, degraded, or customer data at risk?"
       },
       "category" => %{
+        "weights" => %{},
         "instructions" => "Classify into billing, core technical, or security."
       },
       "severity" => %{
+        "cuts" => [0.5, 1.5],
         "instructions" => "Rate operational severity: 0=Minor, 1=Disruptive, 2=Critical emergency."
       }
     })
@@ -150,8 +153,8 @@ SnakeBridge.script do
     end
 
   # 5. Threshold Policy Tuning Demonstration
-  IO.puts("4. Demonstrating Local Threshold Calibration (DSPy 3.4.0 feature):")
-  IO.puts("   Adjusting urgency threshold dynamically without re-prompting or retraining.\n")
+  IO.puts("4. Demonstrating Local Threshold Policies:")
+  IO.puts("   Applying a local threshold policy to each new provider response.\n")
 
   borderline_ticket = "High latency detected on Redis cache; queries taking 450ms instead of 5ms."
   IO.puts("   Test Event: \"#{borderline_ticket}\"\n")
@@ -164,9 +167,11 @@ SnakeBridge.script do
           "instructions" => "Is service completely down, degraded, or customer data at risk?"
         },
         "category" => %{
+          "weights" => %{},
           "instructions" => "Classify into billing, core technical, or security."
         },
         "severity" => %{
+          "cuts" => [0.5, 1.5],
           "instructions" => "Rate operational severity: 0=Minor, 1=Disruptive, 2=Critical emergency."
         }
       })
@@ -200,7 +205,7 @@ SnakeBridge.script do
   \e[32mSummary:\e[0m
     • Processed:   #{length(results)} incidents
     • Avg Latency: \e[1;36m#{avg_latency} ms / decision\e[0m
-    • Hallucinations: \e[1;32m0%\e[0m (strictly typed closed-set decisions)
+    • Outputs: typed closed-set decisions; accuracy requires evaluation
     • Key features: Noul probabilities, Score rubric distributions,
                     local threshold policies, zero token generation overhead.
   ========================================================================

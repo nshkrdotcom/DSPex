@@ -4,7 +4,7 @@
     "cuda_min": "13.3"
   },
   "environment": {
-    "elixir_version": "1.20.3",
+    "elixir_version": "1.20.5",
     "generator_hash": "290b8761d7765f8548a266dd339c541aae3b37fd6f0d1cc34bbd56622f401a20",
     "hardware": {
       "accelerator": "cuda",
@@ -28,7 +28,7 @@
       "arch": "x86_64",
       "os": "linux"
     },
-    "python_packages_hash": "sha256:5598b2dbfccc1ba63342b01b619689fb57874952bd4709dbd5ea5819aa5ba31a",
+    "python_packages_hash": "sha256:e3f65b274b19227323aa37bf709c43c34723d1dc9f56276007c36544b4f5ccfd",
     "python_platform": "x86_64-pc-linux-gnu",
     "python_runtime_hash": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
     "python_version": "3.14.4",
@@ -38,13 +38,13 @@
     "dspy": {
       "config_hash": "dea3e2c620dffcea9d5436682ab63c09d2ec6d4416d8264f5e2708019e39354a",
       "hash": null,
-      "requested": "3.4.0",
-      "resolved": "3.4.0"
+      "requested": "3.5.0",
+      "resolved": "3.5.0"
     }
   },
   "python_packages": {
     "dspy": {
-      "version": "3.4.0",
+      "version": "3.5.0",
       "hash": null
     }
   },

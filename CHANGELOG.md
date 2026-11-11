@@ -4,6 +4,27 @@ All notable changes to DSPex will be documented in this file.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-11-11
+
+### Changed
+
+- Upgraded DSPy from 3.4.0 to 3.5.0 and regenerated 362 `Dspy.*` binding files with SnakeBridge 0.18.1.
+- Migrated direct LM examples to the callable LM interface and Jev to `Dspy.LM.new("typesafe:jev-latest")`; removed the obsolete `typesafe` extra.
+- Refreshed bindings for upstream additions, including bounding boxes, adapter prompts, and streaming engines.
+
+### Breaking Changes
+
+- Removed bindings for upstream APIs including `Dspy.LM.forward`, `Dspy.CodeAct`, `Dspy.ProgramOfThought`, and `Dspy.Experimental.TypeSafe`.
+- RLM's former nullable interpreter argument is now an `interpreter_factory` callable. Omit it to use DSPy's default interpreter.
+
+### Fixed
+
+- Supplied the threshold, weights, and cuts required by Jev decision fields.
+- Bound flagship predictors and RLM sub-queries to their intended LMs, keeping histories separate when sessions share a worker.
+- Rendered response text in flagship history previews and distinguished stored token counts and recorded costs from fresh call usage.
+- Checked `deno --version` before RLM inference to detect missing runtimes and unconfigured version-manager shims.
+- Used toolchain-versioned Dialyzer PLTs to prevent incompatible cache reuse after Erlang/Elixir upgrades.
+
 ## [0.13.1] - 2026-09-27
 
 ### Changed
@@ -209,7 +230,8 @@ Initial experimental release with direct Snakepit integration.
 - Pool-based Python process management
 - Initial examples and test infrastructure
 
-[Unreleased]: https://github.com/nshkrdotcom/DSPex/compare/0.13.1...HEAD
+[Unreleased]: https://github.com/nshkrdotcom/DSPex/compare/0.14.0...HEAD
+[0.14.0]: https://github.com/nshkrdotcom/DSPex/compare/0.13.1...0.14.0
 [0.13.1]: https://github.com/nshkrdotcom/DSPex/compare/v0.13.0...0.13.1
 [0.13.0]: https://github.com/nshkrdotcom/DSPex/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/nshkrdotcom/DSPex/compare/v0.11.0...v0.12.0

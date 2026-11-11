@@ -1,6 +1,6 @@
 # DSPex Examples
 
-This directory contains comprehensive examples demonstrating DSPex capabilities. All examples require a Gemini API key set via `GEMINI_API_KEY` environment variable.
+This directory contains comprehensive examples demonstrating DSPex capabilities. Most examples require a Gemini API key set via `GEMINI_API_KEY`. The Jev example requires `TYPESAFE_API_KEY` instead.
 
 ## Prerequisites
 
@@ -199,11 +199,11 @@ sentiment = DSPex.attr!(result, "sentiment")
 
 Structured decision-making with TypeSafe's System One model (**Jev**):
 - Non-generative decision model designed for typed answers (`bool`, `Literal[...]`, `Choice`, `Score`)
-- Fast, deterministic classification without hallucination risks
-- Uses `Dspy.Experimental.TypeSafe` client and `TYPESAFE_API_KEY`
+- Typed classification with probabilities; evaluate accuracy on your own data
+- Uses `Dspy.LM` client with the `typesafe:` provider prefix and `TYPESAFE_API_KEY`
 
 ```elixir
-{:ok, lm} = Dspy.Experimental.TypeSafe.new("jev-latest")
+{:ok, lm} = Dspy.LM.new("typesafe:jev-latest")
 {:ok, _} = Dspy.configure(lm: lm)
 
 {:ok, classifier} =
@@ -211,8 +211,8 @@ Structured decision-making with TypeSafe's System One model (**Jev**):
 
 {:ok, _} =
   DSPex.set_attr(classifier, "fields", %{
-    "urgent" => %{"instructions" => "Is service blocked or severely degraded?"},
-    "category" => %{"instructions" => "Classify the ticket into billing, technical, or account."}
+    "urgent" => %{"threshold" => 0.5, "instructions" => "Is service blocked or severely degraded?"},
+    "category" => %{"weights" => %{}, "instructions" => "Classify the ticket into billing, technical, or account."}
   })
 
 {:ok, result} = Dspy.PredictClass.forward(classifier, ticket: "Checkout is down with 500 errors.")
@@ -420,14 +420,14 @@ Guide: `examples/introspect/README.md`
 ### Direct LM Calls (`direct_lm_call.exs`)
 
 Bypass DSPy modules and call the LM directly:
-- Uses `Dspy.LM.forward/3`
-- Works with raw message format
-- Returns a provider response payload
+- Uses `DSPex.method/4` to invoke the LM callable interface
+- Accepts a string prompt
+- Returns a list of outputs for a string prompt
 
 ```elixir
 {:ok, lm} = Dspy.LM.new("gemini/gemini-flash-lite-latest", temperature: 0.9)
-messages = [%{"role" => "user", "content" => "Tell me a joke about programming."}]
-{:ok, response} = Dspy.LM.forward(lm, messages: messages)
+prompt = "Tell me a joke about programming."
+{:ok, response} = DSPex.method(lm, "__call__", [prompt])
 ```
 
 **Run:** `mix run --no-start examples/direct_lm_call.exs`

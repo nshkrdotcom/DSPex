@@ -25,6 +25,7 @@ RLM uses `PythonInterpreter`, which requires Deno (external runtime binary):
 ```bash
 asdf plugin add deno https://github.com/asdf-community/asdf-deno.git
 asdf install
+deno --version
 ```
 
 Or install directly:
@@ -71,7 +72,6 @@ RLM is created with a signature plus iteration and call budgets:
     false,
     [],
     nil,
-    nil,
     __runtime__: [pool_name: :rlm_pool, session_id: session_id]
   )
 ```
@@ -102,7 +102,7 @@ objects and still demonstrates the full prompt flow.
 If the RLM step is skipped:
 
 ```
-Deno not found; skipping RLM step (install Deno to enable RLM).
+Deno unavailable or no version selected; check deno --version and your version manager selection.
 ```
 
-Install Deno and rerun the example.
+Ensure `deno --version` succeeds before rerunning. The example checks this before starting Python workers.

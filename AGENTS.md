@@ -104,6 +104,8 @@ Most examples require `GEMINI_API_KEY`. RLM examples also require Deno.
 
 ## Common Gotchas
 
+- Dialyzer uses Dialyxir's default toolchain-versioned PLTs under `_build`. Do not restore the old fixed `priv/plts/dialyzer.plt` override; PLTs can become incompatible after Erlang/Elixir upgrades.
+
 - Local `mix help ...` can fail if the user-level Hex config is invalid. Retry
   with `HEX_HOME=/tmp/dspex_hex_home`.
 - Do not run `mix run` examples without `--no-start`; the docs use `--no-start`

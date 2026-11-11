@@ -5,14 +5,17 @@ defmodule DSPex.GeneratedSurface018Test do
     expected = [
       {Dspy.LM, :new, 1},
       {Dspy.LM, :new, 2},
-      {Dspy.LM, :forward, 1},
-      {Dspy.LM, :forward, 2},
+      {Dspy.PredictClass, :forward, 1},
+      {Dspy.PredictClass, :forward, 2},
       {Dspy.PredictClass, :new, 1},
       {Dspy.ChainOfThought, :new, 1},
       {Dspy.Example, :new, 0},
       {Dspy.Example, :new, 1},
       {Dspy.BootstrapFewShot, :new, 0},
-      {Dspy.Experimental.TypeSafe, :new, 1},
+      {Dspy.Experimental.Noul, :new, 0},
+      {Dspy.BoundingBox, :new, 0},
+      {Dspy.Adapters.Prompt, :__snakebridge_library__, 0},
+      {Dspy.Clients.Engines.StreamingEngine, :__snakebridge_library__, 0},
       {Dspy.Predict.RLM, :new, 1},
       {Dspy.Predict.RLM, :new, 9}
     ]

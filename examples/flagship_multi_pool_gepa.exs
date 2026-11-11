@@ -184,6 +184,7 @@ defmodule DSPex.FlagshipMultiPoolGepa do
       {:ok, lm} = Dspy.LM.new(@model, temperature: temperature)
       {:ok, _} = Dspy.configure(lm: lm)
       {:ok, predictor} = Dspy.PredictClass.new(signature)
+      {:ok, _} = Dspy.PredictClass.set_lm(predictor, lm)
 
       Map.merge(session, %{
         predictor: predictor,
@@ -207,6 +208,7 @@ defmodule DSPex.FlagshipMultiPoolGepa do
       {:ok, lm} = Dspy.LM.new(@model, temperature: temperature)
       {:ok, _} = Dspy.configure(lm: lm)
       {:ok, module} = Dspy.ChainOfThought.new(signature)
+      {:ok, _} = Dspy.ChainOfThought.set_lm(module, lm)
 
       Map.merge(session, %{
         module: module,
@@ -476,7 +478,15 @@ defmodule DSPex.FlagshipMultiPoolGepa do
 
   defp fetch_prompt_history(session, limit) do
     lm = Map.fetch!(session, :lm)
-    code = "list(lm.history[-#{limit}:])"
+    # Project Python Response objects to text before crossing the bridge.
+    code = """
+    [{"model": h.get("model"), "cost": h.get("cost"), "usage": h.get("usage"),
+      "prompt": h.get("prompt"),
+      "response_tokens": getattr(getattr(h.get("response"), "usage", None), "total_tokens", None),
+      "response": getattr(h.get("response"), "text", None)
+                  or str(h.get("outputs") or "(no text output)")}
+     for h in lm.history[-#{limit}:]]
+    """
 
     {:ok, history} = SnakeBridge.call("builtins", "eval", [code, %{"lm" => lm}])
 
@@ -499,9 +509,9 @@ defmodule DSPex.FlagshipMultiPoolGepa do
   defp print_history_entry(idx, entry) when is_map(entry) do
     model = entry["model"] || "unknown"
     cost = format_cost(entry["cost"])
-    usage = format_usage(entry["usage"])
+    usage = format_history_usage(entry)
 
-    IO.puts("    [#{idx}] model=#{model}, cost=#{cost}, #{usage}")
+    IO.puts("    [#{idx}] model=#{model}, recorded_cost=#{cost}, #{usage}")
 
     # Show prompt preview (truncated)
     if prompt = entry["prompt"] do
@@ -509,13 +519,9 @@ defmodule DSPex.FlagshipMultiPoolGepa do
       IO.puts("        prompt: #{preview}...")
     end
 
-    # Demonstrate graceful serialization: response is a ref (not a marker)
     if response = entry["response"] do
-      if SnakeBridge.ref?(response) do
-        IO.puts("        response: <#{response.type_name}> (ref - callable)")
-      else
-        IO.puts("        response: (serialized)")
-      end
+      preview = response |> String.replace(~r/\s+/, " ") |> String.slice(0, 240)
+      IO.puts("        response: #{preview}")
     end
   end
 
@@ -529,6 +535,18 @@ defmodule DSPex.FlagshipMultiPoolGepa do
     do: "$#{:erlang.float_to_binary(cost * 1.0, decimals: 4)}"
 
   defp format_cost(_), do: "$?.??"
+
+  # Cached DSPy results clear call usage but retain original response metadata.
+  # These stored counts and recorded costs do not prove a fresh billable request.
+  defp format_history_usage(entry) do
+    case {format_usage(entry["usage"]), entry["response_tokens"]} do
+      {"tokens=?", total} when is_integer(total) ->
+        "stored_response_tokens=#{total} (call usage unavailable)"
+
+      {usage, _} ->
+        usage
+    end
+  end
 
   defp format_usage(nil), do: "tokens=?"
   defp format_usage(%{"total_tokens" => total}), do: "tokens=#{total}"

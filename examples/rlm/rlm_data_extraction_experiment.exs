@@ -493,8 +493,6 @@ defmodule RLMExperiment.DataExtraction do
         [],
         # sub_lm
         nil,
-        # interpreter
-        nil,
         with_runtime([], :rlm_pool, session_id)
       )
 
@@ -577,7 +575,10 @@ defmodule RLMExperiment.DataExtraction do
     {:ok, _} = Dspy.configure(with_runtime([lm: lm], :direct_pool, session_id))
 
     {:ok, predictor} =
-      Dspy.PredictClass.new("context, question -> answer", with_runtime([], :direct_pool, session_id))
+      Dspy.PredictClass.new(
+        "context, question -> answer",
+        with_runtime([], :direct_pool, session_id)
+      )
 
     %{
       label: "direct",
@@ -1079,14 +1080,23 @@ defmodule RLMExperiment.DataExtraction do
   end
 
   defp deno_available? do
-    System.find_executable("deno") != nil
+    case System.find_executable("deno") do
+      nil ->
+        false
+
+      executable ->
+        case System.cmd(executable, ["--version"], stderr_to_stdout: true) do
+          {_output, 0} -> true
+          _ -> false
+        end
+    end
   end
 
   defp print_deno_missing do
     IO.puts("""
 
     ╔══════════════════════════════════════════════════════════════════╗
-    ║  ERROR: Deno Runtime Not Found                                    ║
+    ║  ERROR: Deno Runtime Unavailable                                    ║
     ╠══════════════════════════════════════════════════════════════════╣
     ║                                                                   ║
     ║  RLM requires Deno for its PythonInterpreter sandbox.             ║
